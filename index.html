@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>认知基础 刷题</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f6fed">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="认知刷题">
+<meta name="claude:search" content="《认知基础》课程期末复习刷题页：按章节和题型刷判断、单选、不定项和填空题，答完立即看答案和解析。自动记录正确率和错题本，错题连续答对两次移出，可做按往年题量抽题的模拟考，并有简答题背诵卡片。类似题库刷题小程序。">
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#6b7280;--line:#e3e6eb;--pri:#2f6fed;--ok:#1f9d55;--okbg:#e8f6ee;--bad:#d64545;--badbg:#fdecec;--part:#b8730a;--partbg:#fdf3e2;--chip:#eef1f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14161a;--card:#1d2026;--fg:#e6e8eb;--mut:#9aa1ab;--line:#2c3038;--pri:#5b8cff;--ok:#3ccf7f;--okbg:#17301f;--bad:#ff6b6b;--badbg:#3a1d1d;--part:#f0b04a;--partbg:#3a2c14;--chip:#262a31}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14161a;--card:#1d2026;--fg:#e6e8eb;--mut:#9aa1ab;--line:#2c3038;--pri:#5b8cff;--ok:#3ccf7f;--okbg:#17301f;--bad:#ff6b6b;--badbg:#3a1d1d;--part:#f0b04a;--partbg:#3a2c14;--chip:#262a31}
+:root[data-theme=light]{color-scheme:light}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:420px;width:100%}
+.modal .box>div:first-child{margin-bottom:14px}
+.modal textarea{width:100%;font:13px/1.4 monospace;margin-bottom:12px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#app{max-width:760px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:22px;margin:8px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.stats b{font-size:22px}.stats span{display:block;font-size:12px;color:var(--mut)}
+.lab{font-size:13px;color:var(--mut);margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:8px 14px}
+button:disabled{opacity:.4;cursor:default}
+.chip{background:var(--chip);border-color:transparent;padding:5px 12px;font-size:14px;border-radius:999px}
+.chip.on{background:var(--pri);color:#fff}
+.chip.ghost{background:none;border:1px dashed var(--line)}
+.muted{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.big{padding:14px;text-align:left;font-weight:600;border-radius:12px}
+.big small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
+.big.warn{border-color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+td:first-child,th:first-child{text-align:left}
+.foot{display:flex;gap:8px;justify-content:center;margin-top:20px}
+.foot button{font-size:13px;color:var(--mut)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.bar{height:4px;background:var(--line);border-radius:2px;margin:10px 0 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tags span{font-size:12px;background:var(--chip);border-radius:4px;padding:1px 8px;color:var(--mut)}
+.tags .past{background:var(--partbg);color:var(--part)}
+.tags .wr{background:var(--badbg);color:var(--bad)}
+.tags .okt{background:var(--okbg);color:var(--ok)}
+.q{font-size:17px;margin-bottom:12px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer;user-select:none}
+.opt .k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--chip);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.opt.sel{border-color:var(--pri)}
+.opt.sel .k{background:var(--pri);color:#fff}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ok .k{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt.bad .k{background:var(--bad);color:#fff}
+.fills{display:flex;flex-direction:column;gap:8px}
+.fill{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.fill.ok{border-color:var(--ok);background:var(--okbg)}
+.fill.bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}.part-t{color:var(--part)}
+.ans{margin:6px 0;font-weight:600}
+.exp{color:var(--mut);font-size:14px}
+.fbbtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--mut)}
+.mini{font-size:13px;padding:4px 10px}
+.nav{display:flex;gap:10px;justify-content:space-between}
+.nav button{flex:1;padding:12px}
+.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.warn{border-color:var(--bad);color:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px}
+.cell{padding:6px 0;font-size:13px}
+.cell.has{background:var(--chip)}
+.cell.cur{border-color:var(--pri);color:var(--pri);font-weight:700}
+.essay-a{margin-top:10px;padding:12px;background:var(--bg);border-radius:8px;line-height:1.8}
+.hint{margin-top:10px}
+.keys{text-align:center;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 16px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:.92}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/_init.js"></script>
+<script src="data/ch1.js"></script>
+<script src="data/ch2.js"></script>
+<script src="data/ch3.js"></script>
+<script src="data/ch4.js"></script>
+<script src="data/ch5.js"></script>
+<script src="data/ch6.js"></script>
+<script src="data/ch7.js"></script>
+<script src="data/ch9.js"></script>
+<script src="data/essay.js"></script>
+<script>
+(function(){
+const CH={1:'第1章 绪论',2:'第2章 眼睛',3:'第3章 神经加工',4:'第4章 颜色知觉',5:'第5章 物体与场景',6:'第6章 视觉注意力',7:'第7章 深度和大小',9:'第9章 概念性知识'};
+const CHS=[1,2,3,4,5,6,7,9];
+const TY={single:'单选',multi:'不定项',judge:'判断',fill:'填空'};
+const TYS=['fill','judge','single','multi'];
+const MODE={seq:'顺序刷题',rand:'随机刷题',undone:'没做过的',wrong:'错题本',exam:'模拟考',review:'回看错题'};
+const KEY='cogquiz-v1';
+const L='ABCDEFGH';
+const Q=BANK.q, QM={}; Q.forEach(q=>QM[q.id]=q);
+const ES=BANK.essay, EM={}; ES.forEach(e=>EM[e.id]=e);
+let ST, sess=null, es=null, view='home';
+const app=document.getElementById('app');
+
+const defaults=()=>({st:{},wrong:{},es:{},pos:{},f:{ch:CHS.slice(),ty:TYS.slice(),past:false},shuffle:true,t:0});
+function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}return Object.assign(defaults(),d)}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
+function save(){ST.t=Date.now();saveLocal();sync.push()}
+ST=load();
+
+/* 登录 Claude 的人：进度另存一份到自己账号（别人看不到），换设备也在 */
+let syncMsg='进度保存在这个浏览器里';
+const sync={doc:null,busy:false,dirty:false,timer:0,
+  push(){if(!this.doc)return;this.dirty=true;clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),1500)},
+  async flush(){if(!this.doc||this.busy||!this.dirty)return;this.busy=true;this.dirty=false;
+    try{await this.doc.set({data:JSON.stringify(ST),t:ST.t||0})}catch(e){}
+    this.busy=false;if(this.dirty)this.flush()}};
+async function startSync(){
+  try{
+    if(!window.claude||!claude.use)return;
+    const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const doc=db.collection('data/users/'+id).doc('progress');
+    const snap=await Promise.race([doc.get(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
+    if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
+    if(snap.exists){const r=snap.data();
+      if((r.t||0)>(ST.t||0)){try{ST=Object.assign(defaults(),JSON.parse(r.data));saveLocal()}catch(e){}}}
+    sync.doc=doc;syncMsg='进度已同步到你的 Claude 账号，换设备登录也在';
+    if(ST.t&&(!snap.exists||(snap.data().t||0)<ST.t))sync.push();
+    if(view==='home')home();
+  }catch(e){}
+}
+function ask(msg,yes,o){o=o||{};const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><div>${fmt(msg)}</div>${o.input?'<textarea rows="5"></textarea>':''}<div class="nav"><button data-m="no">取消</button><button data-m="yes" class="pri">${o.ok||'确定'}</button></div></div>`;
+  document.body.appendChild(m);const ta=m.querySelector('textarea');if(ta)ta.focus();
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const v=ta?ta.value:null;m.remove();if(b.dataset.m==='yes')yes(v)})}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>esc(s).replace(/\n/g,'<br>');
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function toast(t){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}
+  el.textContent=t;el.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='',1600)}
+function pool(){const f=ST.f;return Q.filter(q=>f.ch.includes(q.ch)&&f.ty.includes(q.type)&&(!f.past||q.past))}
+function acc(ids){let n=0,c=0;ids.forEach(id=>{const s=ST.st[id];if(s){n+=s.n;c+=s.c}});return n?Math.round(c*100/n)+'%':'—'}
+const isWrong=id=>!!ST.wrong[id];
+function fkey(){const f=ST.f;return f.ch.join(',')+'|'+f.ty.join(',')+'|'+(f.past?1:0)}
+
+/* ---------- 首页 ---------- */
+function home(){
+  view='home';sess=null;
+  const p=pool(),ids=p.map(q=>q.id),f=ST.f;
+  const done=Q.filter(q=>ST.st[q.id]).length;
+  const wrongAll=Q.filter(q=>isWrong(q.id)).length;
+  const wrongP=ids.filter(isWrong).length, undone=ids.filter(id=>!ST.st[id]).length;
+  const pi=ST.pos[fkey()]||0;
+  const rows=CHS.map(c=>{const qs=Q.filter(q=>q.ch===c).map(q=>q.id);
+    return `<tr><td>${CH[c]}</td><td>${qs.length}</td><td>${qs.filter(id=>ST.st[id]).length}</td><td>${acc(qs)}</td><td>${qs.filter(isWrong).length}</td></tr>`}).join('');
+  app.innerHTML=`<h1>认知基础 刷题</h1>
+  <div class="card stats">
+    <div><b>${done}</b>/${Q.length}<span>做过的题</span></div>
+    <div><b>${acc(Q.map(q=>q.id))}</b><span>总正确率</span></div>
+    <div><b>${wrongAll}</b><span>错题本</span></div>
+    <div><b>${ES.filter(e=>ST.es[e.id]).length}</b>/${ES.length}<span>简答背会</span></div>
+  </div>
+  <div class="card">
+    <div class="lab">章节</div>
+    <div class="chips">${CHS.map(c=>`<button class="chip ${f.ch.includes(c)?'on':''}" data-ch="${c}">${CH[c]}</button>`).join('')}<button class="chip ghost" data-chall="1">全选 / 全不选</button></div>
+    <div class="lab">题型</div>
+    <div class="chips">${TYS.map(t=>`<button class="chip ${f.ty.includes(t)?'on':''}" data-ty="${t}">${TY[t]}</button>`).join('')}</div>
+    <div class="chips"><button class="chip ${f.past?'on':''}" data-past="1">只做往年题</button><button class="chip ${ST.shuffle?'on':''}" data-shuf="1">选项乱序</button></div>
+    <div class="muted">当前筛选 ${p.length} 题：没做过 ${undone} 题，错题 ${wrongP} 题</div>
+  </div>
+  <div class="grid">
+    <button class="big" data-go="seq">顺序刷题<small>${pi&&pi<ids.length?'接着上次，从第 '+(pi+1)+' 题开始':'共 '+ids.length+' 题'}</small></button>
+    <button class="big" data-go="rand">随机刷题<small>打乱当前筛选的题</small></button>
+    <button class="big" data-go="undone">只做没做过的<small>${undone} 题</small></button>
+    <button class="big warn" data-go="wrong">错题本<small>${wrongP} 题，连续答对 2 次自动移出</small></button>
+    <button class="big" data-go="exam">模拟考<small>填空 10 · 判断 25 · 单选 20 · 不定项 6，交卷才看答案</small></button>
+    <button class="big" data-go="essay">简答背诵<small>${ES.length} 道，看题自己先答再对答案</small></button>
+  </div>
+  <div class="card"><div class="lab">各章情况</div><table><tr><th>章节</th><th>题数</th><th>做过</th><th>正确率</th><th>错题</th></tr>${rows}</table></div>
+  ${installTip()}
+  <div class="muted keys">${syncMsg}</div>
+  <div class="foot"><button data-act="export">复制进度</button><button data-act="import">粘贴导入进度</button><button data-act="reset">清空进度</button></div>`;
+}
+function homeClick(d){
+  const f=ST.f;
+  if(d.ch){const c=+d.ch;f.ch=f.ch.includes(c)?f.ch.filter(x=>x!==c):CHS.filter(x=>x===c||f.ch.includes(x))}
+  else if(d.chall){f.ch=f.ch.length===CHS.length?[]:CHS.slice()}
+  else if(d.ty){const t=d.ty;f.ty=f.ty.includes(t)?f.ty.filter(x=>x!==t):TYS.filter(x=>x===t||f.ty.includes(x))}
+  else if(d.past){f.past=!f.past}
+  else if(d.shuf){ST.shuffle=!ST.shuffle}
+  else if(d.go){go(d.go);return}
+  else if(d.install){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;home()})}return}
+  else if(d.act){act(d.act);return}
+  else return;
+  save();home();
+}
+function act(a){
+  if(a==='export'){try{navigator.clipboard.writeText(JSON.stringify(ST)).then(()=>toast('进度已复制，可以粘贴到备忘录保存'),()=>toast('复制失败'))}catch(e){toast('复制失败')}}
+  else if(a==='import')ask('把之前「复制进度」得到的内容粘贴到下面：',v=>{try{ST=Object.assign(defaults(),JSON.parse(v));save();home();toast('已导入')}catch(e){toast('内容格式不对')}},{ok:'导入',input:true});
+  else if(a==='reset')ask('清空所有做题记录、错题本和背诵记录？这一步不能撤销。',()=>{ST=defaults();save();home()},{ok:'清空'});
+}
+
+/* ---------- 刷题 ---------- */
+function go(m){
+  if(m==='essay')return essayStart();
+  if(m==='exam')return examStart();
+  const ids=pool().map(q=>q.id);let list,i=0;
+  if(m==='seq'){list=ids;i=ST.pos[fkey()]||0;if(i>=list.length)i=0}
+  else if(m==='rand')list=shuffle(ids);
+  else if(m==='undone')list=shuffle(ids.filter(id=>!ST.st[id]));
+  else list=shuffle(ids.filter(isWrong));
+  if(!list.length){toast(m==='wrong'?'这个筛选下没有错题':'这个筛选下没有题');return}
+  startSess({mode:m,list,i});
+}
+function startSess(o){sess=Object.assign({ans:{},perm:{},exam:false,review:false,count:0,right:0},o);render()}
+function perm(q){if(!sess.perm[q.id]){const idx=q.options.map((_,i)=>i);sess.perm[q.id]=ST.shuffle&&!q.fixed?shuffle(idx):idx}return sess.perm[q.id]}
+function blankSel(q){return q.type==='multi'||q.type==='fill'?[]:null}
+function answered(q,a){if(!a)return false;if(q.type==='multi')return a.sel.length>0;if(q.type==='fill')return a.sel.some(v=>v&&v.trim());return a.sel!==null}
+
+function render(){
+  view='quiz';
+  const id=sess.list[sess.i],q=QM[id];
+  const a=sess.ans[id]||(sess.ans[id]={sel:blankSel(q),done:false});
+  const fb=sess.review||(!sess.exam&&a.done);
+  let body='';
+  if(q.type==='single'||q.type==='multi'){
+    body=perm(q).map((oi,k)=>{
+      const sel=q.type==='multi'?a.sel.includes(oi):a.sel===oi;
+      const right=q.type==='multi'?q.answer.includes(oi):q.answer===oi;
+      let c='opt'+(sel?' sel':'');if(fb){if(right)c+=' ok';else if(sel)c+=' bad'}
+      return `<div class="${c}" data-opt="${oi}"><span class="k">${L[k]}</span><span>${fmt(q.options[oi])}</span></div>`}).join('');
+  }else if(q.type==='judge'){
+    body=[[true,'对'],[false,'错']].map(([v,t],k)=>{let c='opt'+(a.sel===v?' sel':'');if(fb){if(q.answer===v)c+=' ok';else if(a.sel===v)c+=' bad'}
+      return `<div class="${c}" data-opt="${v}"><span class="k">${k+1}</span><span>${t}</span></div>`}).join('');
+  }else{
+    const n=q.need||q.answer.length;
+    body='<div class="fills">'+Array.from({length:n},(_,k)=>{let c='';if(fb&&a.res)c=a.res[k]?'ok':'bad';
+      return `<input class="fill ${c}" data-k="${k}" value="${esc(a.sel[k]||'')}" placeholder="第 ${k+1} 空" ${fb?'disabled':''} autocomplete="off">`}).join('')+'</div>';
+  }
+  const canSubmit=!fb&&!sess.exam&&(q.type==='multi'||q.type==='fill');
+  const last=sess.i===sess.list.length-1;
+  const nextLabel=last?(sess.exam?'交卷':sess.review?'回首页':'完成'):'下一题';
+  app.innerHTML=`<div class="top"><button data-q="home">← 返回</button><span>${MODE[sess.mode]} · ${sess.i+1} / ${sess.list.length}</span>${sess.exam?'<button data-q="submitExam" class="warn">交卷</button>':`<span class="muted">本轮 ${sess.right}/${sess.count}</span>`}</div>
+  <div class="bar"><i style="width:${(sess.i+1)*100/sess.list.length}%"></i></div>
+  <div class="card">
+    <div class="tags"><span>${CH[q.ch]}</span><span>${TY[q.type]}${q.type==='multi'?'（可多选）':''}</span>${q.past?'<span class="past">往年题</span>':''}${isWrong(id)?'<span class="wr">错题本</span>':''}</div>
+    <div class="q">${fmt(q.q)}</div>${body}${fb?feedback(q,a):''}
+  </div>
+  <div class="nav"><button data-q="prev" ${sess.i===0?'disabled':''}>上一题</button>${canSubmit?'<button data-q="submit" class="pri">提交</button>':''}<button data-q="next" class="${fb||sess.exam?'pri':''}">${nextLabel}</button></div>
+  ${sess.exam?examGrid():''}
+  <div class="muted keys">键盘：数字键选选项，Enter 提交或下一题，← → 翻题</div>`;
+  if(q.type==='fill'&&!fb&&matchMedia('(pointer:fine)').matches){const inp=app.querySelector('.fill');inp&&inp.focus()}
+}
+function ansText(q){
+  if(q.type==='judge')return q.answer?'对':'错';
+  if(q.type==='single'){const pm=perm(q);return L[pm.indexOf(q.answer)]+'. '+q.options[q.answer]}
+  if(q.type==='multi'){const pm=perm(q);return q.answer.map(i=>pm.indexOf(i)).sort().map(k=>L[k]).join('')+'（'+q.answer.map(i=>q.options[i]).join('；')+'）'}
+  if(q.need)return '任填 '+q.need+' 个：'+q.answer.map(g=>g[0]).join('、');
+  return q.answer.map(g=>g[0]).join('；');
+}
+function feedback(q,a){
+  let v;
+  if(a.none)v='<b class="bad-t">没作答</b>';
+  else if(a.ok)v='<b class="ok-t">✓ 答对了</b>'+(a.over?'（手动判对）':'');
+  else if(a.partial)v='<b class="part-t">少选了</b>（考试中得 1 分）';
+  else v='<b class="bad-t">✗ 答错了</b>';
+  const s=ST.st[q.id],hist=s?`这题累计答对 ${s.c}/${s.n} 次`:'';
+  const ov=!sess.exam&&!sess.review&&q.type==='fill'&&!a.ok?'<button class="mini" data-q="override">我写的意思对，算我对</button>':'';
+  const wr=isWrong(q.id)?`<span>在错题本里${s&&s.k===1?'，再答对 1 次就移出':''}</span><button class="mini" data-q="unwrong">移出错题本</button>`:'';
+  return `<div class="fb"><div>${v} <span class="muted">${hist}</span></div><div class="ans">正确答案：${fmt(ansText(q))}</div>${q.exp?`<div class="exp">${fmt(q.exp)}</div>`:''}<div class="fbbtn">${ov}${wr}</div></div>`;
+}
+function norm(s){return String(s||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).toLowerCase().replace(/[\s,，。.、;；:：()（）\[\]【】"“”'‘’·\-—_\/]/g,'')}
+function hit(v,group){const x=norm(v);if(!x)return false;return group.some(g=>{const y=norm(g);return x===y||(y.length>=2&&x.includes(y))})}
+function check(q,sel){
+  if(q.type==='single'||q.type==='judge')return {ok:sel===q.answer};
+  if(q.type==='multi'){const A=q.answer,ok=sel.length===A.length&&sel.every(x=>A.includes(x));return {ok,partial:!ok&&sel.length>0&&sel.every(x=>A.includes(x))}}
+  let res;
+  if(q.need){const used=new Set();res=[];for(let k=0;k<q.need;k++){let m=-1;q.answer.forEach((g,gi)=>{if(m<0&&!used.has(gi)&&hit(sel[k],g))m=gi});if(m>=0){used.add(m);res.push(true)}else res.push(false)}}
+  else res=q.answer.map((g,k)=>hit(sel[k],g));
+  return {ok:res.every(Boolean),res};
+}
+function rec(id,ok){const s=ST.st[id]||(ST.st[id]={n:0,c:0,k:0});s.n++;
+  if(ok){s.c++;s.k++;if(ST.wrong[id]&&s.k>=2)delete ST.wrong[id]}else{s.k=0;ST.wrong[id]=(ST.wrong[id]||0)+1}save()}
+function finalize(id){const q=QM[id],a=sess.ans[id],r=check(q,a.sel);Object.assign(a,{ok:r.ok,partial:r.partial,res:r.res,done:true});
+  a.snap={st:ST.st[id]?Object.assign({},ST.st[id]):null,w:ST.wrong[id]||0,cnt:[sess.count,sess.right]};
+  rec(id,a.ok);sess.count++;if(a.ok)sess.right++}
+function override(id){const a=sess.ans[id];if(!a.snap||a.ok)return;
+  if(a.snap.st)ST.st[id]=a.snap.st;else delete ST.st[id];
+  if(a.snap.w)ST.wrong[id]=a.snap.w;else delete ST.wrong[id];
+  [sess.count,sess.right]=a.snap.cnt;a.ok=true;a.over=true;rec(id,true);sess.count++;sess.right++;render()}
+function submit(){const id=sess.list[sess.i],q=QM[id],a=sess.ans[id];
+  if(q.type==='fill'){app.querySelectorAll('.fill').forEach(inp=>a.sel[+inp.dataset.k]=inp.value);if(!answered(q,a)){toast('先填答案');return}}
+  else if(q.type==='multi'&&!a.sel.length){toast('先选选项');return}
+  finalize(id);render()}
+function savePos(){if(sess.mode==='seq'){ST.pos[fkey()]=sess.i;save()}}
+function next(){
+  if(sess.i<sess.list.length-1){sess.i++;savePos();render();return}
+  if(sess.exam)submitExam();else if(sess.review)home();else finish();
+}
+function prev(){if(sess.i>0){sess.i--;savePos();render()}}
+function quizClick(d){
+  const id=sess.list[sess.i],q=QM[id],a=sess.ans[id];
+  const locked=sess.review||(!sess.exam&&a.done);
+  if(d.opt!==undefined){if(locked)return;
+    if(q.type==='judge'){a.sel=d.opt==='true';if(!sess.exam)finalize(id)}
+    else if(q.type==='single'){a.sel=+d.opt;if(!sess.exam)finalize(id)}
+    else{const v=+d.opt;a.sel=a.sel.includes(v)?a.sel.filter(x=>x!==v):a.sel.concat(v)}
+    render();return}
+  switch(d.q){
+    case 'home':if(sess.exam)ask('退出模拟考？这次作答不会保存。',home,{ok:'退出'});else home();break;
+    case 'prev':prev();break;
+    case 'next':next();break;
+    case 'submit':submit();break;
+    case 'submitExam':submitExam();break;
+    case 'override':override(id);break;
+    case 'unwrong':delete ST.wrong[id];save();render();break;
+    case 'jump':sess.i=+d.i;render();break;
+  }
+}
+function finish(){
+  if(sess.mode==='seq'){ST.pos[fkey()]=0;save()}
+  sess.wrongList=sess.list.filter(id=>sess.ans[id]&&sess.ans[id].done&&!sess.ans[id].ok);
+  view='result';
+  app.innerHTML=`<h1>这一轮做完了</h1><div class="card stats"><div><b>${sess.count}</b><span>本轮作答</span></div><div><b>${sess.right}</b><span>答对</span></div><div><b>${sess.count?Math.round(sess.right*100/sess.count)+'%':'—'}</b><span>正确率</span></div></div>
+  <div class="grid">${sess.wrongList.length?`<button class="big warn" data-r="review">回看这一轮的错题<small>${sess.wrongList.length} 道</small></button>`:''}<button class="big" data-r="home">返回首页</button></div>`;
+}
+
+/* ---------- 模拟考 ---------- */
+function examStart(){
+  const chs=ST.f.ch.length?ST.f.ch:CHS;
+  const by=t=>shuffle(Q.filter(q=>chs.includes(q.ch)&&q.type===t).map(q=>q.id));
+  const list=[...by('fill').slice(0,10),...by('judge').slice(0,25),...by('single').slice(0,20),...by('multi').slice(0,6)];
+  if(!list.length){toast('没有题');return}
+  startSess({mode:'exam',list,i:0,exam:true});
+}
+function examGrid(){return '<div class="card grid2">'+sess.list.map((id,i)=>`<button class="cell ${i===sess.i?'cur':''} ${answered(QM[id],sess.ans[id])?'has':''}" data-q="jump" data-i="${i}">${i+1}</button>`).join('')+'</div>'}
+function submitExam(){
+  const id0=sess.list[sess.i];if(QM[id0].type==='fill')app.querySelectorAll('.fill').forEach(inp=>sess.ans[id0].sel[+inp.dataset.k]=inp.value);
+  const un=sess.list.filter(id=>!answered(QM[id],sess.ans[id])).length;
+  ask(un?`还有 ${un} 题没做，确定交卷？`:'确定交卷？',gradeExam,{ok:'交卷'});
+}
+function gradeExam(){
+  const pts={fill:2,judge:1,single:1,multi:2};let got=0,tot=0;const by={};
+  sess.list.forEach(id=>{const q=QM[id];const a=sess.ans[id]||(sess.ans[id]={sel:blankSel(q)});tot+=pts[q.type];
+    const t=by[q.type]||(by[q.type]={n:0,c:0});t.n++;
+    if(!answered(q,a)){Object.assign(a,{done:true,ok:false,none:true});return}
+    const r=check(q,a.sel);Object.assign(a,{ok:r.ok,partial:r.partial,res:r.res,done:true});rec(id,a.ok);
+    if(a.ok){got+=pts[q.type];t.c++}else if(a.partial)got+=1});
+  sess.wrongList=sess.list.filter(id=>!sess.ans[id].ok);
+  view='result';
+  app.innerHTML=`<h1>模拟考成绩</h1><div class="card stats"><div><b>${got}</b>/${tot}<span>客观题得分</span></div><div><b>${Math.round(got*100/tot)}%</b><span>得分率</span></div><div><b>${sess.wrongList.length}</b><span>错题</span></div></div>
+  <div class="card"><table><tr><th>题型</th><th>答对</th><th>题数</th></tr>${TYS.filter(t=>by[t]).map(t=>`<tr><td>${TY[t]}</td><td>${by[t].c}</td><td>${by[t].n}</td></tr>`).join('')}</table>
+  <div class="muted">填空按每题 2 分估算，不定项少选得 1 分。真实考试另有简答 24 分。做错的题已经进了错题本。</div></div>
+  <div class="grid">${sess.wrongList.length?`<button class="big warn" data-r="review">逐题看错题<small>${sess.wrongList.length} 道</small></button>`:''}<button class="big" data-r="home">返回首页</button></div>`;
+}
+function resultClick(d){
+  if(d.r==='home')home();
+  else if(d.r==='review'){const o=sess;startSess({mode:'review',list:o.wrongList,i:0,ans:o.ans,perm:o.perm,review:true})}
+}
+
+/* ---------- 简答背诵 ---------- */
+function essayStart(){
+  const chs=ST.f.ch;let list=ES.filter(e=>chs.includes(e.ch)).map(e=>e.id);if(!list.length)list=ES.map(e=>e.id);
+  es={list,i:0,show:false,only:false,all:false};essayRender();
+}
+const esList=()=>es.only?es.list.filter(id=>!ST.es[id]):es.list;
+function essayRender(){
+  view='essay';const L2=esList(),known=es.list.filter(id=>ST.es[id]).length;
+  const tags=e=>`<span>${CH[e.ch]}</span>${e.past?'<span class="past">往年题</span>':''}${ST.es[e.id]?'<span class="okt">背会了</span>':''}`;
+  let main;
+  if(es.all){main=L2.map((id,k)=>{const e=EM[id];return `<div class="card"><div class="tags">${tags(e)}</div><div class="q">${k+1}. ${fmt(e.q)}</div><div class="essay-a">${fmt(e.a)}</div></div>`}).join('')||'<div class="card">这一组都背会了。</div>'}
+  else if(!L2.length){main='<div class="card">这一组都背会了。取消「只看没背会的」可以再过一遍。</div>'}
+  else{if(es.i>=L2.length)es.i=0;const e=EM[L2[es.i]];
+    main=`<div class="card"><div class="tags">${tags(e)}<span>${es.i+1} / ${L2.length}</span></div><div class="q">${fmt(e.q)}</div>
+    ${es.show?`<div class="essay-a">${fmt(e.a)}</div>`:'<div class="muted hint">先自己说一遍或在纸上写一遍，再点「看答案」对照。</div>'}</div>
+    <div class="nav"><button data-e="prev">上一道</button>${es.show?'<button data-e="no" class="warn">还没背会</button><button data-e="yes" class="pri">背会了</button>':'<button data-e="show" class="pri">看答案</button>'}<button data-e="next">下一道</button></div>`}
+  app.innerHTML=`<div class="top"><button data-e="home">← 返回</button><span>简答背诵 · 背会 ${known} / ${es.list.length}</span><span></span></div>
+  <div class="chips"><button class="chip ${es.only?'on':''}" data-e="only">只看没背会的</button><button class="chip ${es.all?'on':''}" data-e="all">全部展开（通读用）</button></div>${main}
+  <div class="muted keys">键盘：Enter 看答案 / 背会了，← → 翻题</div>`;
+}
+function essayClick(d){
+  const L2=esList(),n=Math.max(L2.length,1),id=L2[es.i];
+  switch(d.e){
+    case 'home':home();return;
+    case 'show':es.show=true;break;
+    case 'yes':if(id){ST.es[id]=1;save()}es.show=false;if(!es.only)es.i=(es.i+1)%n;break;
+    case 'no':if(id){delete ST.es[id];save()}es.show=false;es.i=(es.i+1)%n;break;
+    case 'prev':es.i=(es.i-1+n)%n;es.show=false;break;
+    case 'next':es.i=(es.i+1)%n;es.show=false;break;
+    case 'only':es.only=!es.only;es.i=0;es.show=false;break;
+    case 'all':es.all=!es.all;break;
+    default:return;
+  }
+  essayRender();
+}
+
+/* ---------- 事件 ---------- */
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-opt]');if(!b)return;const d=b.dataset;
+  if(view==='home')homeClick(d);else if(view==='quiz')quizClick(d);else if(view==='result')resultClick(d);else if(view==='essay')essayClick(d);
+});
+app.addEventListener('input',e=>{
+  if(view==='quiz'&&e.target.classList.contains('fill')){sess.ans[sess.list[sess.i]].sel[+e.target.dataset.k]=e.target.value}
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.modal'))return;
+  if(view==='quiz'&&sess){
+    const q=QM[sess.list[sess.i]],a=sess.ans[q.id],inInput=e.target.tagName==='INPUT';
+    const locked=sess.review||(!sess.exam&&a.done);
+    if(e.key==='Enter'){e.preventDefault();
+      if(!locked&&!sess.exam&&(q.type==='fill'||q.type==='multi')){
+        if(inInput){const ins=[...app.querySelectorAll('.fill')],k=ins.indexOf(e.target);if(k<ins.length-1&&!ins[k+1].value){ins[k+1].focus();return}}
+        submit()}
+      else next();
+      return}
+    if(inInput)return;
+    if(e.key==='ArrowRight')next();
+    else if(e.key==='ArrowLeft')prev();
+    else if(/^[1-9]$/.test(e.key)){const el=app.querySelectorAll('.opt')[+e.key-1];el&&el.click()}
+  }else if(view==='essay'&&es){
+    if(e.key==='Enter'){e.preventDefault();essayClick({e:es.show?'yes':'show'})}
+    else if(e.key==='ArrowRight')essayClick({e:'next'});
+    else if(e.key==='ArrowLeft')essayClick({e:'prev'});
+  }
+});
+/* ---------- 添加到桌面、离线使用 ---------- */
+let installEvt=null;
+function standalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+function installTip(){
+  if(standalone())return '';
+  if(installEvt)return '<div class="card"><button class="big" data-install="1" style="width:100%">安装到手机桌面<small>装好后像 app 一样从桌面打开，没网也能刷</small></button></div>';
+  if(location.protocol!=='https:')return '';
+  return '<div class="card muted">想放到手机桌面：用 Chrome 或 Edge 打开本页，点浏览器菜单里的「添加到主屏幕」或「安装应用」。iPhone 用 Safari 打开，点分享按钮里的「添加到主屏幕」。记录存在这台手机上，别人看不到。</div>';
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='home')home()});
+window.addEventListener('appinstalled',()=>{installEvt=null;if(view==='home')home();toast('已添加到桌面')});
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+home();
+startSync();
+})();
+</script>
+</body>
+</html>
