@@ -556,7 +556,7 @@ function installTip(){
   if(standalone())return '';
   if(installEvt)return '<div class="card"><button class="big" data-install="1" style="width:100%">安装到手机桌面<small>装好后像 app 一样从桌面打开，没网也能刷</small></button></div>';
   if(location.protocol!=='https:')return '';
-  return '<div class="card muted">想放到手机桌面：用 Chrome 或 Edge 打开本页，点浏览器菜单里的「添加到主屏幕」或「安装应用」。iPhone 用 Safari 打开，点分享按钮里的「添加到主屏幕」。记录存在这台手机上，别人看不到。</div>';
+  return '<div class="card muted">想放到手机桌面：用 Chrome 或 Edge 打开本页，点浏览器菜单里的「添加到主屏幕」或「安装应用」。iPhone 用 Safari 打开，点分享按钮里的「添加到主屏幕」。不登录的话记录只在这台设备上，登录后会跟着账号走。</div>';
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='home')home()});
 window.addEventListener('appinstalled',()=>{installEvt=null;if(view==='home')home();toast('已添加到桌面')});
