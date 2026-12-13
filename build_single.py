@@ -19,8 +19,8 @@ def inline(match):
     return f"<script>/* {src} */\n{js}\n</script>"
 
 
-out, n = re.subn(r'<script src="(data/[^"]+\.js)"></script>', inline, html)
-assert n >= 10, f"只内联了 {n} 个脚本，检查 index.html"
+out, n = re.subn(r'<script src="((?:data/)?[^"/]+\.js)"></script>', inline, html)
+assert n >= 11, f"只内联了 {n} 个脚本，检查 index.html"
 target = here.parent / "认知基础刷题-单文件版.html"
 target.write_text(out, encoding="utf-8")
 print(f"内联 {n} 个脚本 -> {target} ({target.stat().st_size // 1024} KB)")

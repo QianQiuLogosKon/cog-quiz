@@ -21,6 +21,9 @@
 .modal .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:420px;width:100%}
 .modal .box>div:first-child{margin-bottom:14px}
 .modal textarea{width:100%;font:13px/1.4 monospace;margin-bottom:12px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.modal input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:10px}
+.modal .nav button{flex:1}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:-2px 0 8px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 #app{max-width:760px;margin:0 auto;padding:16px 14px 60px}
@@ -99,6 +102,7 @@ td:first-child,th:first-child{text-align:left}
 <script src="data/ch7.js"></script>
 <script src="data/ch9.js"></script>
 <script src="data/essay.js"></script>
+<script src="sync.js"></script>
 <script>
 (function(){
 const CH={1:'第1章 绪论',2:'第2章 眼睛',3:'第3章 神经加工',4:'第4章 颜色知觉',5:'第5章 物体与场景',6:'第6章 视觉注意力',7:'第7章 深度和大小',9:'第9章 概念性知识'};
@@ -107,6 +111,11 @@ const TY={single:'单选',multi:'不定项',judge:'判断',fill:'填空'};
 const TYS=['fill','judge','single','multi'];
 const MODE={seq:'顺序刷题',rand:'随机刷题',undone:'没做过的',wrong:'错题本',exam:'模拟考',review:'回看错题'};
 const KEY='cogquiz-v1';
+/* 账号同步配置：把 supabase/schema.sql 在 Supabase 里执行一遍，再把下面两项填上就生效。
+   地址形如 https://xxxx.supabase.co；key 用 Project Settings → API 里的 anon public key。
+   两项留空 = 纯本地版，行为和原来一样。 */
+const SYNC_URL='https://fsdfxdllbephkcmnttlt.supabase.co';
+const SYNC_KEY='sb_publishable_s5iZQlkeCgvx51g_wO5aZw_7LIE8iAj';
 const L='ABCDEFGH';
 const Q=BANK.q, QM={}; Q.forEach(q=>QM[q.id]=q);
 const ES=BANK.essay, EM={}; ES.forEach(e=>EM[e.id]=e);
@@ -116,30 +125,134 @@ const app=document.getElementById('app');
 const defaults=()=>({st:{},wrong:{},es:{},pos:{},f:{ch:CHS.slice(),ty:TYS.slice(),past:false},shuffle:true,t:0});
 function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}return Object.assign(defaults(),d)}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
-function save(){ST.t=Date.now();saveLocal();sync.push()}
+function save(){ST.t=Date.now();saveLocal();sync.schedule()}
 ST=load();
 
-/* 登录 Claude 的人：进度另存一份到自己账号（别人看不到），换设备也在 */
-let syncMsg='进度保存在这个浏览器里';
-const sync={doc:null,busy:false,dirty:false,timer:0,
-  push(){if(!this.doc)return;this.dirty=true;clearTimeout(this.timer);this.timer=setTimeout(()=>this.flush(),1500)},
-  async flush(){if(!this.doc||this.busy||!this.dirty)return;this.busy=true;this.dirty=false;
-    try{await this.doc.set({data:JSON.stringify(ST),t:ST.t||0})}catch(e){}
-    this.busy=false;if(this.dirty)this.flush()}};
-async function startSync(){
-  try{
-    if(!window.claude||!claude.use)return;
-    const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
-    const id=await user.id();if(!id)return;
-    const doc=db.collection('data/users/'+id).doc('progress');
-    const snap=await Promise.race([doc.get(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
-    if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;
-    if(snap.exists){const r=snap.data();
-      if((r.t||0)>(ST.t||0)){try{ST=Object.assign(defaults(),JSON.parse(r.data));saveLocal()}catch(e){}}}
-    sync.doc=doc;syncMsg='进度已同步到你的 Claude 账号，换设备登录也在';
-    if(ST.t&&(!snap.exists||(snap.data().t||0)<ST.t))sync.push();
-    if(view==='home')home();
-  }catch(e){}
+/* ---------- 账号同步：用户名 + 密码，不收邮箱和手机号 ---------- */
+const CFG={url:SYNC_URL,key:SYNC_KEY};
+const DEMO=new URLSearchParams(location.search).has('demo');
+let api=null;
+try{api=DEMO?QuizSync.createDemoApi():(QuizSync.configured(CFG)?QuizSync.createApi(CFG):null)}catch(e){api=null}
+const ACCT_KEY=DEMO?'cogquiz-account-demo':undefined;
+const toNum=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+let acct=QuizSync.account.load(ACCT_KEY);
+let syncBusy=false,syncDirty=false,syncTimer=0,lastPull=0;
+
+const sync={
+  msg:acct?'正在同步…':'进度只存在这台设备',
+  schedule(){if(!api||!acct)return;syncDirty=true;clearTimeout(syncTimer);syncTimer=setTimeout(()=>sync.run(),1500)},
+  async run(o){
+    if(!api||!acct)return;
+    if(syncBusy){syncDirty=true;return}
+    syncBusy=true;syncDirty=false;sync.msg='正在同步…';refreshSync();
+    try{
+      if((o&&o.pull)||Date.now()-lastPull>20000){
+        const r=await api.pull(acct.token);
+        lastPull=Date.now();
+        ST=QuizSync.merge(ST,r.data);saveLocal();
+        acct.rev=toNum(r.rev);QuizSync.account.save(acct,ACCT_KEY);
+        if(view==='home')home();
+      }
+      await pushMerged();
+      sync.msg='已同步到账号「'+acct.u+'」';
+    }catch(e){
+      if(e&&e.conflict){syncDirty=true;lastPull=0;sync.msg='两台设备都有新进度，正在合并…'}
+      else if(e&&e.expired){sync.msg='登录已失效，请重新登录'}
+      else{sync.msg='同步失败：'+errText(e)}
+    }
+    syncBusy=false;
+    if(syncDirty)setTimeout(()=>sync.run(),400);
+    refreshSync();
+  }
+};
+
+/* 推送；如果别的设备刚写过（版本冲突），先拉下来合并再重试 */
+async function pushMerged(){
+  for(let i=0;i<3;i++){
+    try{
+      const out=await api.push(acct.token,ST,ST.t||0,acct.rev);
+      acct.rev=toNum(out&&out.rev);acct.at=Date.now();QuizSync.account.save(acct,ACCT_KEY);
+      return;
+    }catch(e){
+      if(!e.conflict)throw e;
+      const r=await api.pull(acct.token);
+      ST=QuizSync.merge(ST,r.data);saveLocal();
+      acct.rev=toNum(r.rev);QuizSync.account.save(acct,ACCT_KEY);
+    }
+  }
+  throw new Error('进度版本冲突，稍后再试');
+}
+
+async function signIn(mode,u,p){
+  const r=mode==='signup'?await api.signup(u,p):await api.login(u,p);
+  acct={u:r.username,token:r.token,rev:toNum(r.rev),at:0};
+  QuizSync.account.save(acct,ACCT_KEY);
+  ST=QuizSync.merge(ST,r.data);saveLocal();
+  lastPull=Date.now();
+  await pushMerged();
+  sync.msg='已同步到账号「'+acct.u+'」';
+  home();
+}
+
+function errText(e){
+  const m=(e&&e.message)||'';
+  if(e&&e.name==='TypeError'||/Failed to fetch|NetworkError|Load failed|network error/i.test(m))
+    return '网络不通，先记在这台设备，联网后会自动补上';
+  return m||'未知错误';
+}
+function refreshSync(){if(view==='home')home()}
+
+function accountCard(){
+  if(!api)return `<div class="card"><div class="top"><b>账号同步</b><span class="muted">未开通</span></div>
+    <div class="muted">想换浏览器、换手机接着刷，需要先把 <code>supabase/schema.sql</code> 在 Supabase 里执行一遍，再在 <code>index.html</code> 顶部填上地址和 anon key。不填也能照常用，进度只在这台设备。</div></div>`;
+  if(!acct)return `<div class="card"><div class="top"><b>账号同步${DEMO?'（演示）':''}</b><span class="muted">未登录</span></div>
+    <div class="muted">${sync.msg}。自取一个用户名和密码就能在别的浏览器、别的手机接着刷，不用邮箱、不用手机号。</div>
+    <div class="chips"><button class="chip" data-acc="in">登录 / 注册</button></div></div>`;
+  const when=acct.at?' · '+new Date(acct.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'';
+  return `<div class="card"><div class="top"><b>账号同步${DEMO?'（演示）':''}</b><span class="muted">${esc(acct.u)}${when}</span></div>
+    <div class="muted">${sync.msg}</div>
+    <div class="chips"><button class="chip" data-acc="sync">立即同步</button><button class="chip ghost" data-acc="out">退出登录</button></div></div>`;
+}
+
+function accountBox(){
+  const localDone=Q.filter(q=>ST.st[q.id]).length;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><div><b>${DEMO?'演示：':''}登录 / 注册</b></div>
+    <div class="muted" style="margin-bottom:8px">用户名只是昵称，不收邮箱、不收手机号。密码忘了找不回来，记牢一点。</div>
+    <div class="muted" style="margin-bottom:12px">${localDone?`这台设备上已经有 ${localDone} 题记录，登录后会一起合并进账号，不会覆盖。`:'登录后会把账号里的进度拉到这台设备。'}</div>
+    <input id="acc-u" placeholder="用户名（2–20 个字）" maxlength="20" autocomplete="username">
+    <input id="acc-p" type="password" placeholder="密码（至少 6 位）" maxlength="64" autocomplete="current-password">
+    <div class="err" id="acc-err"></div>
+    <div class="nav"><button data-acc="no">取消</button><button data-acc="login">登录</button><button data-acc="signup" class="pri">注册</button></div></div>`;
+  document.body.appendChild(m);
+  const u=m.querySelector('#acc-u'),p=m.querySelector('#acc-p'),err=m.querySelector('#acc-err');
+  const btns=[...m.querySelectorAll('button')];
+  async function go(mode){
+    const name=u.value.trim(),pass=p.value;
+    if(name.length<2){err.textContent='用户名太短';u.focus();return}
+    if(pass.length<6){err.textContent='密码至少 6 位';p.focus();return}
+    btns.forEach(b=>b.disabled=true);err.textContent='';
+    try{await signIn(mode,name,pass);m.remove();toast(mode==='signup'?'注册好了，进度已同步':'登录好了，进度已合并')}
+    catch(e){err.textContent=errText(e);btns.forEach(b=>b.disabled=false)}
+  }
+  m.addEventListener('click',e=>{const b=e.target.closest('button[data-acc]');if(!b)return;
+    if(b.dataset.acc==='no'){m.remove();return}
+    go(b.dataset.acc)});
+  m.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();go('login')}});
+  u.focus();
+}
+
+function accountAct(a){
+  if(a==='in')accountBox();
+  else if(a==='sync'){sync.run({pull:true});toast('开始同步')}
+  else if(a==='out')ask('退出登录？这台设备上的进度会保留。',()=>{acct=null;QuizSync.account.clear(ACCT_KEY);sync.msg='已退出，进度仍在这台设备';home()},{ok:'退出'});
+}
+
+function initSync(){
+  if(acct)sync.run({pull:true});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&acct&&api)sync.run({pull:true})});
+  window.addEventListener('online',()=>{if(acct&&api)sync.run()});
+  window.addEventListener('pagehide',()=>{if(acct&&api&&syncDirty)api.push(acct.token,ST,ST.t||0,acct.rev,{keepalive:true}).catch(()=>{})});
 }
 function ask(msg,yes,o){o=o||{};const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="box"><div>${fmt(msg)}</div>${o.input?'<textarea rows="5"></textarea>':''}<div class="nav"><button data-m="no">取消</button><button data-m="yes" class="pri">${o.ok||'确定'}</button></div></div>`;
@@ -189,8 +302,8 @@ function home(){
     <button class="big" data-go="essay">简答背诵<small>${ES.length} 道，看题自己先答再对答案</small></button>
   </div>
   <div class="card"><div class="lab">各章情况</div><table><tr><th>章节</th><th>题数</th><th>做过</th><th>正确率</th><th>错题</th></tr>${rows}</table></div>
+  ${accountCard()}
   ${installTip()}
-  <div class="muted keys">${syncMsg}</div>
   <div class="foot"><button data-act="export">复制进度</button><button data-act="import">粘贴导入进度</button><button data-act="reset">清空进度</button></div>`;
 }
 function homeClick(d){
@@ -202,6 +315,7 @@ function homeClick(d){
   else if(d.shuf){ST.shuffle=!ST.shuffle}
   else if(d.go){go(d.go);return}
   else if(d.install){if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;home()})}return}
+  else if(d.acc){accountAct(d.acc);return}
   else if(d.act){act(d.act);return}
   else return;
   save();home();
@@ -449,7 +563,7 @@ window.addEventListener('appinstalled',()=>{installEvt=null;if(view==='home')hom
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 home();
-startSync();
+initSync();
 })();
 </script>
 </body>
