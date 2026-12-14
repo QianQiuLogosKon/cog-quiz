@@ -392,7 +392,8 @@ function feedback(q,a){
   else v='<b class="bad-t">✗ 答错了</b>';
   const s=ST.st[q.id],hist=s?`这题累计答对 ${s.c}/${s.n} 次`:'';
   const ov=!sess.exam&&!sess.review&&q.type==='fill'&&!a.ok?'<button class="mini" data-q="override">我写的意思对，算我对</button>':'';
-  const wr=isWrong(q.id)?`<span>在错题本里${s&&s.k===1?'，再答对 1 次就移出':''}</span><button class="mini" data-q="unwrong">移出错题本</button>`:'';
+  const wr=isWrong(q.id)?`<span>在错题本里${s&&s.k===1?'，再答对 1 次就移出':''}</span><button class="mini" data-q="unwrong">移出错题本</button>`
+    :`<button class="mini" data-q="addwrong">加入错题本</button>${a.ok?'<span>蒙对的、误触对的，也可以加进去</span>':''}`;
   return `<div class="fb"><div>${v} <span class="muted">${hist}</span></div><div class="ans">正确答案：${fmt(ansText(q))}</div>${q.exp?`<div class="exp">${fmt(q.exp)}</div>`:''}<div class="fbbtn">${ov}${wr}</div></div>`;
 }
 function norm(s){return String(s||'').replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).toLowerCase().replace(/[\s,，。.、;；:：()（）\[\]【】"“”'‘’·\-—_\/]/g,'')}
@@ -440,6 +441,7 @@ function quizClick(d){
     case 'submitExam':submitExam();break;
     case 'override':override(id);break;
     case 'unwrong':delete ST.wrong[id];save();render();break;
+    case 'addwrong':ST.wrong[id]=(ST.wrong[id]||0)+1;if(ST.st[id])ST.st[id].k=0;save();toast('已加入错题本，之后连续答对 2 次自动移出');render();break;
     case 'jump':sess.i=+d.i;render();break;
   }
 }
