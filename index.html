@@ -122,7 +122,7 @@ const ES=BANK.essay, EM={}; ES.forEach(e=>EM[e.id]=e);
 let ST, sess=null, es=null, view='home';
 const app=document.getElementById('app');
 
-const defaults=()=>({st:{},wrong:{},es:{},pos:{},f:{ch:CHS.slice(),ty:TYS.slice(),past:false},shuffle:true,t:0});
+const defaults=()=>({st:{},wrong:{},wrongAt:{},wrongOff:{},es:{},pos:{},f:{ch:CHS.slice(),ty:TYS.slice(),past:false},shuffle:true,t:0});
 function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}return Object.assign(defaults(),d)}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 function save(){ST.t=Date.now();saveLocal();sync.schedule()}
@@ -266,6 +266,11 @@ function toast(t){let el=document.getElementById('toast');if(!el){el=document.cr
 function pool(){const f=ST.f;return Q.filter(q=>f.ch.includes(q.ch)&&f.ty.includes(q.type)&&(!f.past||q.past))}
 function acc(ids){let n=0,c=0;ids.forEach(id=>{const s=ST.st[id];if(s){n+=s.n;c+=s.c}});return n?Math.round(c*100/n)+'%':'—'}
 const isWrong=id=>!!ST.wrong[id];
+/* 错题本的增删都走这两个函数：记下加入 / 移出的时间，多设备同步时按时间先后合并（见 sync.js 的 merge） */
+function addWrong(id){ST.wrong[id]=(ST.wrong[id]||0)+1;ST.wrongAt[id]=Date.now();delete ST.wrongOff[id]}
+function delWrong(id){if(!ST.wrong[id])return;delete ST.wrong[id];delete ST.wrongAt[id];ST.wrongOff[id]=Date.now()}
+function wrongSnap(id){return {w:ST.wrong[id],at:ST.wrongAt[id],off:ST.wrongOff[id]}}
+function wrongRestore(id,s){[['wrong','w'],['wrongAt','at'],['wrongOff','off']].forEach(([k,f])=>{if(s[f]===undefined)delete ST[k][id];else ST[k][id]=s[f]})}
 function fkey(){const f=ST.f;return f.ch.join(',')+'|'+f.ty.join(',')+'|'+(f.past?1:0)}
 
 /* ---------- 首页 ---------- */
@@ -407,13 +412,13 @@ function check(q,sel){
   return {ok:res.every(Boolean),res};
 }
 function rec(id,ok){const s=ST.st[id]||(ST.st[id]={n:0,c:0,k:0});s.n++;
-  if(ok){s.c++;s.k++;if(ST.wrong[id]&&s.k>=2)delete ST.wrong[id]}else{s.k=0;ST.wrong[id]=(ST.wrong[id]||0)+1}save()}
+  if(ok){s.c++;s.k++;if(ST.wrong[id]&&s.k>=2)delWrong(id)}else{s.k=0;addWrong(id)}save()}
 function finalize(id){const q=QM[id],a=sess.ans[id],r=check(q,a.sel);Object.assign(a,{ok:r.ok,partial:r.partial,res:r.res,done:true});
-  a.snap={st:ST.st[id]?Object.assign({},ST.st[id]):null,w:ST.wrong[id]||0,cnt:[sess.count,sess.right]};
+  a.snap={st:ST.st[id]?Object.assign({},ST.st[id]):null,wr:wrongSnap(id),cnt:[sess.count,sess.right]};
   rec(id,a.ok);sess.count++;if(a.ok)sess.right++}
 function override(id){const a=sess.ans[id];if(!a.snap||a.ok)return;
   if(a.snap.st)ST.st[id]=a.snap.st;else delete ST.st[id];
-  if(a.snap.w)ST.wrong[id]=a.snap.w;else delete ST.wrong[id];
+  wrongRestore(id,a.snap.wr);
   [sess.count,sess.right]=a.snap.cnt;a.ok=true;a.over=true;rec(id,true);sess.count++;sess.right++;render()}
 function submit(){const id=sess.list[sess.i],q=QM[id],a=sess.ans[id];
   if(q.type==='fill'){app.querySelectorAll('.fill').forEach(inp=>a.sel[+inp.dataset.k]=inp.value);if(!answered(q,a)){toast('先填答案');return}}
@@ -440,8 +445,8 @@ function quizClick(d){
     case 'submit':submit();break;
     case 'submitExam':submitExam();break;
     case 'override':override(id);break;
-    case 'unwrong':delete ST.wrong[id];save();render();break;
-    case 'addwrong':ST.wrong[id]=(ST.wrong[id]||0)+1;if(ST.st[id])ST.st[id].k=0;save();toast('已加入错题本，之后连续答对 2 次自动移出');render();break;
+    case 'unwrong':delWrong(id);save();render();break;
+    case 'addwrong':addWrong(id);if(ST.st[id])ST.st[id].k=0;save();toast('已加入错题本，之后连续答对 2 次自动移出');render();break;
     case 'jump':sess.i=+d.i;render();break;
   }
 }

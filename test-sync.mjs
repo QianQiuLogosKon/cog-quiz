@@ -79,6 +79,36 @@ test('错题次数为 0 的条目不会写进合并结果', () => {
   assert.equal(m.wrong.a, undefined);
 });
 
+test('一台设备移出的错题，不会被另一台设备的旧记录加回来', () => {
+  const phone = { wrong: {}, wrongOff: { a: 500 }, t: 500 };            // 手机上 500 时刻移出
+  const laptop = { wrong: { a: 2 }, wrongAt: { a: 100 }, t: 100 };       // 电脑上还留着 100 时刻加入的记录
+  for (const m of [Q.merge(phone, laptop), Q.merge(laptop, phone)]) {
+    assert.equal(m.wrong.a, undefined, JSON.stringify(m));
+    assert.equal(m.wrongOff.a, 500);
+  }
+});
+
+test('移出之后又重新加入：以最后一次加入为准，留在错题本', () => {
+  const phone = { wrong: {}, wrongOff: { a: 500 }, t: 500 };
+  const laptop = { wrong: { a: 1 }, wrongAt: { a: 900 }, t: 900 };
+  for (const m of [Q.merge(phone, laptop), Q.merge(laptop, phone)]) {
+    assert.equal(m.wrong.a, 1);
+    assert.equal(m.wrongAt.a, 900);
+    assert.equal(m.wrongOff.a, undefined);
+  }
+});
+
+test('旧数据没有加入时间：没人移出就保留，有人移出就移出', () => {
+  assert.equal(Q.merge({ wrong: { a: 1 }, t: 1 }, { t: 2 }).wrong.a, 1);
+  assert.equal(Q.merge({ wrong: { a: 1 }, t: 1 }, { wrongOff: { a: 3 }, t: 3 }).wrong.a, undefined);
+});
+
+test('合并结果总带着 wrongAt / wrongOff，坏数据也不报错', () => {
+  const m = Q.merge({ wrong: 'x', wrongAt: 5, wrongOff: null }, null);
+  assert.deepEqual(Object.keys(m.wrongAt), []);
+  assert.deepEqual(Object.keys(m.wrongOff), []);
+});
+
 test('简答“背会了”取并集', () => {
   const m = Q.merge({ es: { e1: 1 }, t: 1 }, { es: { e2: 1 }, t: 2 });
   assert.deepEqual(Object.keys(m.es).sort(), ['e1', 'e2']);

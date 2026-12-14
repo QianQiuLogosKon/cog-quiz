@@ -28,7 +28,7 @@
   /* ---------------- 合并两份进度 ----------------
    * 两台设备各刷了一半再同步，不能整包覆盖，要按题合并：
    *   st    每题取两边较大的答题次数 / 答对次数，连对次数跟着次数多的那条走
-   *   wrong 错题次数取较大值
+   *   wrong 每题按「最后加入时间 wrongAt / 最后移出时间 wrongOff」谁晚听谁，留下的错题次数取较大值
    *   es    背会记录取并集
    *   pos   每种筛选刷到的位置取较大值
    *   f/shuffle 跟随较新的那一份
@@ -56,13 +56,27 @@
       st[id] = { n: n, c: c, k: toNum(src && src.k) };
     });
 
-    const wrong = {};
+    // 错题本：每题比较「最后一次加入」和「最后一次移出」的时间，晚的那个说了算。
+    // 这样一台设备移出的题，不会被另一台设备上的旧记录加回来。
+    // 旧数据没有时间戳，当作很早以前加入的（时间 0），任何一次移出都比它新。
+    const wrong = {}, wrongAt = {}, wrongOff = {};
     const WA = isObj(a.wrong) ? a.wrong : {};
     const WB = isObj(b.wrong) ? b.wrong : {};
-    Object.keys(WA).concat(Object.keys(WB)).forEach(function (id) {
-      if (!id) return;
-      const v = Math.max(toNum(WA[id]), toNum(WB[id]));
-      if (v > 0) wrong[id] = v;
+    const TA = isObj(a.wrongAt) ? a.wrongAt : {};
+    const TB = isObj(b.wrongAt) ? b.wrongAt : {};
+    const OA = isObj(a.wrongOff) ? a.wrongOff : {};
+    const OB = isObj(b.wrongOff) ? b.wrongOff : {};
+    Object.keys(WA).concat(Object.keys(WB), Object.keys(OA), Object.keys(OB)).forEach(function (id) {
+      if (!id || wrong[id] || wrongOff[id]) return;
+      const inA = toNum(WA[id]) > 0, inB = toNum(WB[id]) > 0;
+      const addT = Math.max(inA ? toNum(TA[id]) : 0, inB ? toNum(TB[id]) : 0);
+      const offT = Math.max(toNum(OA[id]), toNum(OB[id]));
+      if ((inA || inB) && (addT > offT || offT === 0)) {
+        wrong[id] = Math.max(toNum(WA[id]), toNum(WB[id]));
+        if (addT > 0) wrongAt[id] = addT;
+      } else if (offT > 0) {
+        wrongOff[id] = offT;
+      }
     });
 
     const es = {};
@@ -97,6 +111,8 @@
     return {
       st: st,
       wrong: wrong,
+      wrongAt: wrongAt,
+      wrongOff: wrongOff,
       es: es,
       pos: pos,
       f: pickFilter(newer, older),
